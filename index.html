@@ -145,7 +145,19 @@
     -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
   }
   .setup-panel{padding:22px 24px 20px 24px;display:flex;flex-direction:column;min-width:0}
-  .panel-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .panel-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+  .rule-switch{
+    display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;flex:none;
+    background:rgba(23,63,49,.06);border:1px solid rgba(23,63,49,.09);
+  }
+  .rule-btn{
+    border:0;background:transparent;border-radius:999px;padding:4px 10px;cursor:pointer;
+    font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.04em;line-height:1.4;
+    color:var(--muted);transition:background .2s ease,color .2s ease,box-shadow .2s ease;
+  }
+  .rule-btn:hover:not(.is-active){color:var(--green-800)}
+  .rule-btn.is-active{background:var(--green-800);color:#FBF3E2;box-shadow:0 4px 10px -6px rgba(23,63,49,.55)}
+  .rule-btn:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
   .step-label{
     display:inline-flex;align-items:center;gap:8px;
     font-size:11px;font-weight:600;letter-spacing:.18em;color:var(--green-700);white-space:nowrap;
@@ -635,6 +647,10 @@
       <div class="setup-panel">
         <div class="panel-top">
           <span class="step-label"><em>01</em><i></i>写下名单</span>
+          <div class="rule-switch" role="group" aria-label="抽取规则">
+            <button class="rule-btn is-active" id="rule1Btn" type="button" aria-pressed="true">Rule 1</button>
+            <button class="rule-btn" id="rule2Btn" type="button" aria-pressed="false">Rule 2</button>
+          </div>
         </div>
         <h2 class="panel-title">谁要参加交换？</h2>
         <p class="panel-desc">每行写一个名字，也可以用逗号或空格分隔。</p>
@@ -743,6 +759,8 @@
   const $ = function (id) { return document.getElementById(id); };
   const els = {
     canvas: $('confetti'),
+    rule1Btn: $('rule1Btn'),
+    rule2Btn: $('rule2Btn'),
     input: $('namesInput'),
     countChip: $('countChip'),
     countText: $('countText'),
@@ -766,11 +784,12 @@
   };
 
   const state = {
+    mode: 'rule1',           // rule1：逐条揭晓配对结果；rule2：逐次抽出一个名字
     parsed: { names: [], duplicates: [], rawCount: 0, overflow: 0 },
     names: [],
     status: 'idle',          // idle | drawing | revealing | done
     version: 0,              // 用于作废过期的异步抽取
-    result: null,            // 首次点击时算好的完整匹配
+    result: null,            // rule1：完整配对；rule2：按抽出顺序排好的名字
     revealed: 0,             // 已经逐条揭晓的条数
     drawnSignature: '',      // 当前结果对应的名单签名
     lastPerm: null,          // 上一次的匹配，用于重新抽取时避开完全相同的结果
@@ -841,20 +860,33 @@
     return { names: names, duplicates: duplicates, rawCount: rawCount, overflow: overflow };
   }
 
+  /* ---------- 随机排列工具 ---------- */
+  function shuffleIndices(n) {
+    const arr = new Array(n);
+    for (let i = 0; i < n; i++) arr[i] = i;
+    for (let i = n - 1; i > 0; i--) {
+      const j = randomInt(i + 1);
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
+
+  function sameOrder(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] !== b[i]) return false;
+    }
+    return true;
+  }
+
   /* ---------- 随机匹配：错排，保证不送给自己 ---------- */
   function buildMatching(names, avoidPerm) {
     const n = names.length;
 
     for (let attempt = 0; attempt < 240; attempt++) {
-      const perm = new Array(n);
-      for (let i = 0; i < n; i++) perm[i] = i;
-
-      for (let i = n - 1; i > 0; i--) {
-        const j = randomInt(i + 1);
-        const tmp = perm[i];
-        perm[i] = perm[j];
-        perm[j] = tmp;
-      }
+      const perm = shuffleIndices(n);
 
       let hasFixedPoint = false;
       for (let i = 0; i < n; i++) {
@@ -917,7 +949,11 @@
       return;
     }
     if (state.status === 'revealing' && state.result) {
-      setHint('info', '已揭晓 ' + state.revealed + ' / ' + state.result.length + '，点击「继续揭晓」查看下一条。');
+      if (state.mode === 'rule2') {
+        setHint('info', '已抽出 ' + state.revealed + ' / ' + state.result.length + '，点击「继续抽取」查看下一位。');
+      } else {
+        setHint('info', '已揭晓 ' + state.revealed + ' / ' + state.result.length + '，点击「继续揭晓」查看下一条。');
+      }
       return;
     }
     if (state.status === 'done') {
@@ -941,7 +977,7 @@
       els.drawLabel.textContent = '抽取中…';
     } else if (state.status === 'revealing') {
       els.drawBtn.disabled = n < 2;
-      els.drawLabel.textContent = '继续揭晓';
+      els.drawLabel.textContent = state.mode === 'rule2' ? '继续抽取' : '继续揭晓';
     } else {
       els.drawBtn.disabled = n < 2;
       els.drawLabel.textContent = state.status === 'done' ? '重新抽取' : '开始抽取';
@@ -1061,14 +1097,31 @@
     return card;
   }
 
+  function createNameCard(name) {
+    const card = document.createElement('article');
+    card.className = 'pair-card';
+
+    const line = document.createElement('p');
+    line.className = 'pair-line';
+
+    const nameEl = document.createElement('strong');
+    nameEl.className = 'name giver';
+    nameEl.textContent = name;
+
+    line.appendChild(nameEl);
+    card.appendChild(line);
+    return card;
+  }
+
   /* 逐条揭晓：每次点击只追加一条，并触发彩带 */
   function revealNext() {
     if (state.status !== 'revealing' || !state.result) return;
     const index = state.revealed;
-    const pair = state.result[index];
-    if (!pair) return;
+    const item = state.result[index];
+    if (item == null) return;
 
-    const card = createPairCard(pair);
+    const isRule2 = state.mode === 'rule2';
+    const card = isRule2 ? createNameCard(item) : createPairCard(item);
     els.pairs.appendChild(card);
     state.revealed = index + 1;
 
@@ -1096,12 +1149,62 @@
     if (state.revealed >= total) {
       state.status = 'done';
       refresh({ type: 'ok', text: '抽取完成！' });
-      announce('全部揭晓完成，共 ' + total + ' 份礼物完成随机匹配。');
+      announce(isRule2
+        ? '全部抽取完成，共 ' + total + ' 位参与者。'
+        : '全部揭晓完成，共 ' + total + ' 份礼物完成随机匹配。');
       launchConfetti();
     } else {
       refresh();
-      announce('第 ' + state.revealed + ' 条，' + pair.giver + ' 送给 ' + pair.receiver + '。');
+      announce(isRule2
+        ? '第 ' + state.revealed + ' 位，' + item + '。'
+        : '第 ' + state.revealed + ' 条，' + item.giver + ' 送给 ' + item.receiver + '。');
     }
+  }
+
+  /* Rule 2：先把所有名字随机排好，之后每次点击按抽出顺序出现一个名字 */
+  function startNameDraw(names, sig) {
+    const n = names.length;
+    const avoid = (state.lastSignature === sig && state.lastPerm) ? state.lastPerm : null;
+    let order = shuffleIndices(n);
+    for (let attempt = 0; attempt < 40 && avoid && sameOrder(order, avoid); attempt++) {
+      order = shuffleIndices(n);
+    }
+
+    state.version++;
+    stopRoulette();
+    clearConfetti();
+    state.status = 'revealing';
+    state.result = order.map(function (i) { return names[i]; });
+    state.revealed = 0;
+    state.lastPerm = order;
+    state.lastSignature = sig;
+    state.drawnSignature = sig;
+
+    els.pairs.textContent = '';
+    els.pairs.scrollTop = 0;
+    els.input.readOnly = false;
+    els.clearBtn.disabled = false;
+    els.drawBtn.classList.remove('is-working');
+    showView('result');
+    refresh();
+    revealNext();
+  }
+
+  function setMode(mode) {
+    if (mode !== 'rule1' && mode !== 'rule2') return;
+    if (state.mode === mode) return;
+    state.mode = mode;
+
+    const isRule2 = mode === 'rule2';
+    els.rule1Btn.classList.toggle('is-active', !isRule2);
+    els.rule2Btn.classList.toggle('is-active', isRule2);
+    els.rule1Btn.setAttribute('aria-pressed', isRule2 ? 'false' : 'true');
+    els.rule2Btn.setAttribute('aria-pressed', isRule2 ? 'true' : 'false');
+    els.pairs.setAttribute('aria-label', isRule2 ? '抽取人名结果列表' : '礼物交换结果列表');
+
+    // 切换规则只清空结果，保留已填写的名单
+    resetToIdle();
+    announce(isRule2 ? '已切换到 Rule 2：每次点击抽出一个名字。' : '已切换到 Rule 1：逐条揭晓配对结果。');
   }
 
   async function draw() {
@@ -1122,6 +1225,10 @@
     }
 
     const sig = signatureOf(names);
+    if (state.mode === 'rule2') {
+      startNameDraw(names, sig);
+      return;
+    }
     const avoid = (state.lastSignature === sig && state.lastPerm) ? state.lastPerm : null;
     const perm = buildMatching(names, avoid);
     const result = names.map(function (giver, i) {
@@ -1371,6 +1478,8 @@
   });
   els.clearBtn.addEventListener('click', clearAll);
   els.drawBtn.addEventListener('click', draw);
+  els.rule1Btn.addEventListener('click', function () { setMode('rule1'); });
+  els.rule2Btn.addEventListener('click', function () { setMode('rule2'); });
 
   createStageSnow();
   refresh();
