@@ -768,9 +768,10 @@
   const state = {
     parsed: { names: [], duplicates: [], rawCount: 0, overflow: 0 },
     names: [],
-    status: 'idle',          // idle | drawing | done
+    status: 'idle',          // idle | drawing | revealing | done
     version: 0,              // 用于作废过期的异步抽取
-    result: null,
+    result: null,            // 首次点击时算好的完整匹配
+    revealed: 0,             // 已经逐条揭晓的条数
     drawnSignature: '',      // 当前结果对应的名单签名
     lastPerm: null,          // 上一次的匹配，用于重新抽取时避开完全相同的结果
     lastSignature: ''
@@ -915,6 +916,10 @@
       setHint('info', '抽取中…');
       return;
     }
+    if (state.status === 'revealing' && state.result) {
+      setHint('info', '已揭晓 ' + state.revealed + ' / ' + state.result.length + '，点击「继续揭晓」查看下一条。');
+      return;
+    }
     if (state.status === 'done') {
       setHint('ok', '抽取完成！');
       return;
@@ -934,6 +939,9 @@
     if (state.status === 'drawing') {
       els.drawBtn.disabled = true;
       els.drawLabel.textContent = '抽取中…';
+    } else if (state.status === 'revealing') {
+      els.drawBtn.disabled = n < 2;
+      els.drawLabel.textContent = '继续揭晓';
     } else {
       els.drawBtn.disabled = n < 2;
       els.drawLabel.textContent = state.status === 'done' ? '重新抽取' : '开始抽取';
@@ -964,9 +972,12 @@
     stopRoulette();
     state.status = 'idle';
     state.result = null;
+    state.revealed = 0;
     state.drawnSignature = '';
     state.lastPerm = null;
     state.lastSignature = '';
+    clearConfetti();
+    els.pairs.textContent = '';
 
     els.input.readOnly = false;
     els.clearBtn.disabled = false;
@@ -981,7 +992,7 @@
     const parsed = parseNames(els.input.value);
     const sig = signatureOf(parsed.names);
 
-    if (state.status === 'done' && sig !== state.drawnSignature) {
+    if ((state.status === 'done' || state.status === 'revealing') && sig !== state.drawnSignature) {
       const override = parsed.names.length >= 2
         ? { type: 'info', text: '名单已变化，请重新抽取。' }
         : null;
@@ -1024,64 +1035,84 @@
     tick();
   }
 
-  function renderResult(result) {
-    els.pairs.textContent = '';
-    const frag = document.createDocumentFragment();
+  function createPairCard(pair) {
+    const card = document.createElement('article');
+    card.className = 'pair-card';
 
-    result.forEach(function (pair, index) {
-      const card = document.createElement('article');
-      card.className = 'pair-card';
-      card.style.setProperty('--i', String(Math.min(index, 12)));
+    const line = document.createElement('p');
+    line.className = 'pair-line';
 
-      const line = document.createElement('p');
-      line.className = 'pair-line';
+    const giverName = document.createElement('strong');
+    giverName.className = 'name giver';
+    giverName.textContent = pair.giver;
 
-      const giverName = document.createElement('strong');
-      giverName.className = 'name giver';
-      giverName.textContent = pair.giver;
+    const word = document.createElement('span');
+    word.className = 'to';
+    word.textContent = '送给';
 
-      const word = document.createElement('span');
-      word.className = 'to';
-      word.textContent = '送给';
+    const receiverName = document.createElement('strong');
+    receiverName.className = 'name receiver';
+    receiverName.textContent = pair.receiver;
 
-      const receiverName = document.createElement('strong');
-      receiverName.className = 'name receiver';
-      receiverName.textContent = pair.receiver;
-
-      line.appendChild(giverName);
-      line.appendChild(word);
-      line.appendChild(receiverName);
-      card.appendChild(line);
-      frag.appendChild(card);
-    });
-
-    els.pairs.appendChild(frag);
-    els.pairs.scrollTop = 0;
+    line.appendChild(giverName);
+    line.appendChild(word);
+    line.appendChild(receiverName);
+    card.appendChild(line);
+    return card;
   }
 
-  function finishDraw(result, perm, sig) {
-    state.status = 'done';
-    state.result = result;
-    state.lastPerm = perm;
-    state.lastSignature = sig;
-    state.drawnSignature = sig;
+  /* 逐条揭晓：每次点击只追加一条，并触发彩带 */
+  function revealNext() {
+    if (state.status !== 'revealing' || !state.result) return;
+    const index = state.revealed;
+    const pair = state.result[index];
+    if (!pair) return;
 
-    els.input.readOnly = false;
-    els.clearBtn.disabled = false;
-    els.drawBtn.classList.remove('is-working');
-    els.input.scrollTop = 0;
+    const card = createPairCard(pair);
+    els.pairs.appendChild(card);
+    state.revealed = index + 1;
 
-    renderResult(result);
-    showView('result');
-    refresh({ type: 'ok', text: '抽取完成！' });
+    // 让新出现的一条滚入视野
+    const pRect = els.pairs.getBoundingClientRect();
+    const cRect = card.getBoundingClientRect();
+    let shift = 0;
+    if (cRect.bottom > pRect.bottom - 4) shift = cRect.bottom - pRect.bottom + 12;
+    else if (cRect.top < pRect.top + 2) shift = cRect.top - pRect.top - 12;
+    if (shift !== 0) {
+      const target = Math.max(0, els.pairs.scrollTop + shift);
+      try {
+        els.pairs.scrollTo({ top: target, behavior: reducedMotion ? 'auto' : 'smooth' });
+      } catch (e) { els.pairs.scrollTop = target; }
+    }
 
-    announce('抽取完成，共 ' + result.length + ' 份礼物完成随机匹配。');
-    launchConfetti();
+    // 彩带从新卡片位置喷出
+    launchConfettiBurst({
+      x: (cRect.left + cRect.right) / 2,
+      y: (cRect.top + cRect.bottom) / 2 - shift,
+      w: cRect.width
+    });
+
+    const total = state.result.length;
+    if (state.revealed >= total) {
+      state.status = 'done';
+      refresh({ type: 'ok', text: '抽取完成！' });
+      announce('全部揭晓完成，共 ' + total + ' 份礼物完成随机匹配。');
+      launchConfetti();
+    } else {
+      refresh();
+      announce('第 ' + state.revealed + ' 条，' + pair.giver + ' 送给 ' + pair.receiver + '。');
+    }
   }
 
   async function draw() {
     if (state.status === 'drawing') return;
+    // 已经算好全部匹配：之后每点一下只多揭晓一条
+    if (state.status === 'revealing') {
+      revealNext();
+      return;
+    }
 
+    clearConfetti();
     refresh();
     const names = state.names.slice();
     const n = names.length;
@@ -1101,10 +1132,15 @@
     const duration = reducedMotion ? 380 : Math.min(2900, 1900 + n * 40);
 
     state.status = 'drawing';
-    state.result = null;
+    state.result = result;     // 首次点击就把整份名单算好
+    state.revealed = 0;
+    state.lastPerm = perm;
+    state.lastSignature = sig;
     state.drawnSignature = sig;
 
     stopRoulette();
+    els.pairs.textContent = '';
+    els.pairs.scrollTop = 0;
 
     els.input.readOnly = true;
     els.clearBtn.disabled = true;
@@ -1136,74 +1172,73 @@
     if (version !== state.version) return;
 
     stopRoulette();
-    finishDraw(result, perm, sig);
+
+    // 首次点击只揭晓第一条，其余保留到后续点击
+    els.input.readOnly = false;
+    els.clearBtn.disabled = false;
+    els.drawBtn.classList.remove('is-working');
+    els.input.scrollTop = 0;
+    state.status = 'revealing';
+    showView('result');
+    refresh();
+    revealNext();
   }
 
   /* ---------- 彩纸与飘雪 ---------- */
   let confettiRaf = 0;
+  let confettiParts = [];
+  const CONFETTI_COLORS = ['#C9483D', '#E6BE7C', '#2B6A52', '#F7E8CD', '#D85A4C', '#F2D49A', '#3B8064', '#FFF9EE'];
 
-  function launchConfetti() {
-    if (reducedMotion) return;
+  function confettiContext() {
     const canvas = els.canvas;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
+    const ctx = canvas.getContext ? canvas.getContext('2d') : null;
+    if (!ctx) return null;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const W = window.innerWidth;
     const H = window.innerHeight;
-    canvas.width = Math.floor(W * dpr);
-    canvas.height = Math.floor(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-
-    const colors = ['#C9483D', '#E6BE7C', '#2B6A52', '#F7E8CD', '#D85A4C', '#F2D49A', '#3B8064', '#FFF9EE'];
-    const count = Math.max(90, Math.min(170, Math.floor(W / 9)));
-    const parts = [];
-    for (let i = 0; i < count; i++) {
-      const fromLeft = i % 2 === 0;
-      parts.push({
-        x: fromLeft ? W * 0.06 + Math.random() * W * 0.22 : W * 0.94 - Math.random() * W * 0.22,
-        y: H * 0.22 + Math.random() * H * 0.24,
-        vx: (fromLeft ? 1 : -1) * (2.4 + Math.random() * 5.2) + (Math.random() - 0.5) * 2,
-        vy: -6.5 - Math.random() * 7,
-        g: 0.21 + Math.random() * 0.12,
-        w: 5 + Math.random() * 6,
-        h: 7 + Math.random() * 8,
-        rot: Math.random() * Math.PI * 2,
-        vr: (Math.random() - 0.5) * 0.32,
-        tilt: Math.random() * Math.PI,
-        vt: (Math.random() - 0.5) * 0.16,
-        color: colors[i % colors.length],
-        round: Math.random() < 0.2
-      });
+    const cw = Math.max(1, Math.floor(W * dpr));
+    const ch = Math.max(1, Math.floor(H * dpr));
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw;
+      canvas.height = ch;
     }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return ctx;
+  }
 
-    cancelAnimationFrame(confettiRaf);
-    const startedAt = performance.now();
-    let last = startedAt;
+  function startConfettiLoop() {
+    if (confettiRaf || !confettiParts.length) return;
+    let last = performance.now();
 
     function frame(now) {
-      const dt = Math.min(34, now - last) / 16.667;
+      confettiRaf = 0;
+      const ctx = confettiContext();
+      if (!ctx) { confettiParts.length = 0; return; }
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const dt = Math.min(34, Math.max(0, now - last)) / 16.667;
       last = now;
-      const elapsed = (now - startedAt) / 1000;
+
       ctx.clearRect(0, 0, W, H);
 
-      let alive = false;
-      for (let i = 0; i < parts.length; i++) {
-        const p = parts[i];
+      let write = 0;
+      for (let i = 0; i < confettiParts.length; i++) {
+        const p = confettiParts[i];
+        p.age += dt;
+        if (p.age >= p.life || p.y > H + 60) continue;
+
         p.vy += p.g * dt;
-        p.vx *= Math.pow(0.992, dt);
-        p.x += p.vx * dt + Math.sin(elapsed * 3.1 + p.tilt) * 0.55;
+        p.vx *= Math.pow(p.drag, dt);
+        p.x += p.vx * dt + Math.sin(p.age * 0.12 + p.tilt) * p.sway * dt;
         p.y += p.vy * dt;
         p.rot += p.vr * dt;
         p.tilt += p.vt * dt;
-        if (p.y < H + 40) alive = true;
 
-        const fade = elapsed > 2.5 ? Math.max(0, 1 - (elapsed - 2.5) / 1.1) : 1;
-        if (fade <= 0) continue;
+        const alpha = Math.min(1, (p.life - p.age) / 22);
+        if (alpha <= 0) continue;
 
         ctx.save();
-        ctx.globalAlpha = fade;
+        ctx.globalAlpha = alpha;
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
         ctx.fillStyle = p.color;
@@ -1216,16 +1251,95 @@
           ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
         }
         ctx.restore();
-      }
 
-      if (alive && elapsed < 3.8) {
-        confettiRaf = requestAnimationFrame(frame);
-      } else {
-        ctx.clearRect(0, 0, W, H);
-        confettiRaf = 0;
+        confettiParts[write++] = p;
       }
+      confettiParts.length = write;
+
+      if (write > 0) confettiRaf = requestAnimationFrame(frame);
+      else ctx.clearRect(0, 0, W, H);
     }
+
     confettiRaf = requestAnimationFrame(frame);
+  }
+
+  function clearConfetti() {
+    confettiParts.length = 0;
+    if (confettiRaf) { cancelAnimationFrame(confettiRaf); confettiRaf = 0; }
+    const canvas = els.canvas;
+    const ctx = canvas.getContext ? canvas.getContext('2d') : null;
+    if (ctx) ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  }
+
+  /* 单条结果揭晓：从新卡片的位置喷出一簇彩带 */
+  function launchConfettiBurst(origin) {
+    if (reducedMotion) return;
+    const cx = origin && typeof origin.x === 'number' ? origin.x : window.innerWidth / 2;
+    const cy = origin && typeof origin.y === 'number' ? origin.y : window.innerHeight / 2;
+    const spread = origin && origin.w ? Math.min(origin.w * 0.7, 260) : 80;
+    const count = 52;
+
+    for (let i = 0; i < count; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.5;
+      const speed = 4.2 + Math.random() * 9.2;
+      confettiParts.push({
+        x: cx + (Math.random() - 0.5) * spread,
+        y: cy + (Math.random() - 0.5) * 14,
+        vx: Math.cos(angle) * speed * 1.12,
+        vy: Math.sin(angle) * speed - 1.6,
+        g: 0.2 + Math.random() * 0.12,
+        drag: 0.984,
+        sway: 0.6,
+        w: 5 + Math.random() * 6,
+        h: 7 + Math.random() * 8,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.34,
+        tilt: Math.random() * Math.PI,
+        vt: (Math.random() - 0.5) * 0.18,
+        age: 0,
+        life: 78 + Math.random() * 46,
+        color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+        round: Math.random() < 0.2
+      });
+    }
+
+    if (confettiParts.length > 1100) confettiParts.splice(0, confettiParts.length - 1100);
+    startConfettiLoop();
+  }
+
+  /* 全部揭晓完成：左右两侧礼炮一起喷发 */
+  function launchConfetti() {
+    if (reducedMotion) return;
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const count = Math.max(90, Math.min(170, Math.floor(W / 9)));
+
+    for (let i = 0; i < count; i++) {
+      const fromLeft = i % 2 === 0;
+      const speed = 2.4 + Math.random() * 5.2;
+      confettiParts.push({
+        x: fromLeft ? W * 0.06 + Math.random() * W * 0.22 : W * 0.94 - Math.random() * W * 0.22,
+        y: H * 0.24 + Math.random() * H * 0.22,
+        vx: (fromLeft ? 1 : -1) * speed + (Math.random() - 0.5) * 2,
+        vy: -6.5 - Math.random() * 7,
+        g: 0.21 + Math.random() * 0.12,
+        drag: 0.992,
+        sway: 0.55,
+        w: 5 + Math.random() * 6,
+        h: 7 + Math.random() * 8,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.32,
+        tilt: Math.random() * Math.PI,
+        vt: (Math.random() - 0.5) * 0.16,
+        age: 0,
+        life: 150 + Math.random() * 45,
+        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+        round: Math.random() < 0.2
+      });
+    }
+
+    if (confettiParts.length > 1100) confettiParts.splice(0, confettiParts.length - 1100);
+    startConfettiLoop();
   }
 
   function createStageSnow() {
