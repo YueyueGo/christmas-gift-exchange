@@ -83,6 +83,7 @@
     position:relative;z-index:5;
   }
   .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--green-900);flex:none}
+  .lang-switch{margin-left:auto}
   .brand-mark{
     width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;
     background:linear-gradient(145deg,#1C4E3E,#0F3328);
@@ -624,7 +625,7 @@
 <canvas id="confetti" class="confetti-canvas" aria-hidden="true"></canvas>
 
 <header class="site-header">
-  <a class="brand" href="#" aria-label="圣诞礼物交换局">
+  <a class="brand" href="#" aria-label="圣诞礼物交换局" data-i18n-aria="brandAria">
     <span class="brand-mark" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none">
         <path d="M12 3.2 7.2 9.6h2.6L6.4 14.6h3.2L5.8 19h12.4l-3.8-4.4h3.2l-3.4-5h2.6L12 3.2Z" fill="#F5E4C3"/>
@@ -633,18 +634,22 @@
       </svg>
     </span>
     <span class="brand-text">
-      <strong>圣诞礼物交换局</strong>
-      <small>SECRET SANTA</small>
+      <strong data-i18n="brandStrong">圣诞礼物交换局</strong>
+      <small data-i18n="brandSmall">SECRET SANTA</small>
     </span>
   </a>
+  <div class="rule-switch lang-switch" id="langSwitch" role="group" aria-label="语言 / Language">
+    <button class="rule-btn lang-btn is-active" id="langZhBtn" type="button" lang="zh-CN" aria-pressed="true">中文</button>
+    <button class="rule-btn lang-btn" id="langEnBtn" type="button" lang="en" aria-pressed="false">EN</button>
+  </div>
 </header>
 
 <main>
   <section class="hero">
     <div class="hero-copy">
       <h1 class="hero-greeting">
-        <span class="greet-cn">圣诞快乐</span>
-        <span class="greet-en">Merry Christmas</span>
+        <span class="greet-cn" data-i18n="heroLine1">圣诞快乐</span>
+        <span class="greet-en" data-i18n="heroLine2">Merry Christmas</span>
       </h1>
     </div>
 
@@ -657,9 +662,9 @@
       <div class="globe-wrap">
         <div class="art-tag">
           <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.2 9.7 5.6l4.7 1.1-3.6 3.2.9 4.7L8 12.2l-3.7 2.4.9-4.7L1.6 6.7l4.7-1.1L8 1.2Z"/></svg>
-          礼物派送中
+          <span data-i18n="globeTag">礼物派送中</span>
         </div>
-        <svg class="globe-svg" viewBox="0 0 400 360" role="img" aria-label="装着圣诞树与礼物的水晶球">
+        <svg class="globe-svg" viewBox="0 0 400 360" role="img" aria-label="装着圣诞树与礼物的水晶球" data-i18n-aria="globeAria">
           <defs>
             <radialGradient id="gSky" cx="36%" cy="28%" r="82%">
               <stop offset="0" stop-color="#4A8D75"/>
@@ -818,25 +823,25 @@
     </div>
   </section>
 
-  <section class="workspace" aria-label="圣诞礼物交换抽取">
+  <section class="workspace" aria-label="圣诞礼物交换抽取" data-i18n-aria="workspaceAria">
     <div class="work-card">
       <div class="setup-panel">
         <div class="panel-top">
-          <span class="step-label"><em>01</em><i></i>写下名单</span>
-          <div class="rule-switch" role="group" aria-label="抽取规则">
+          <span class="step-label"><em>01</em><i></i><span data-i18n="step1">写下名单</span></span>
+          <div class="rule-switch" role="group" aria-label="抽取规则" data-i18n-aria="rulesAria">
             <button class="rule-btn is-active" id="rule1Btn" type="button" aria-pressed="true">Rule 1</button>
             <button class="rule-btn" id="rule2Btn" type="button" aria-pressed="false">Rule 2</button>
           </div>
         </div>
-        <h2 class="panel-title">谁要参加交换？</h2>
-        <p class="panel-desc">每行写一个名字，也可以用逗号或空格分隔。</p>
+        <h2 class="panel-title" data-i18n="panelTitle">谁要参加交换？</h2>
+        <p class="panel-desc" data-i18n="panelDesc">每行写一个名字，也可以用逗号或空格分隔。</p>
 
         <div class="input-box">
-          <label class="sr-only" for="namesInput">参与人员名单</label>
+          <label class="sr-only" for="namesInput" data-i18n="inputLabel">参与人员名单</label>
           <textarea id="namesInput" spellcheck="false" autocomplete="off" maxlength="2000"></textarea>
           <div class="input-foot">
             <span class="count-chip" id="countChip"><i class="status-dot"></i><span id="countText">已输入 0 位参与者</span></span>
-            <button class="text-btn muted" id="clearBtn" type="button">清空</button>
+            <button class="text-btn muted" id="clearBtn" type="button" data-i18n="clear">清空</button>
           </div>
         </div>
 
@@ -853,15 +858,15 @@
             <span id="drawLabel">开始抽取</span>
             <span class="btn-count" id="btnCount">0 人</span>
           </button>
-          <p class="kbd-hint"><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd> 快速抽取</p>
+          <p class="kbd-hint"><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd> <span data-i18n="kbdHint">快速抽取</span></p>
         </div>
       </div>
 
-      <div class="stage" id="stage" aria-label="抽取结果">
+      <div class="stage" id="stage" aria-label="抽取结果" data-i18n-aria="stageAria">
         <div class="stage-snow" id="stageSnow" aria-hidden="true"></div>
         <div class="stage-inner">
           <div class="stage-top">
-            <span class="step-label light"><em>02</em><i></i>揭晓时刻</span>
+            <span class="step-label light"><em>02</em><i></i><span data-i18n="step2">揭晓时刻</span></span>
           </div>
 
           <div class="stage-body">
@@ -891,7 +896,7 @@
                   <text x="17.5" y="28" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="13.5" font-weight="700" fill="#FFF3DD">?</text>
                 </g>
               </svg>
-              <h3>惊喜还在盒子里</h3>
+              <h3 data-i18n="emptyTitle">惊喜还在盒子里</h3>
             </div>
 
             <!-- 抽取中 -->
@@ -899,7 +904,7 @@
               <div class="shuffle-gift" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#F6DCA8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="8" width="17" height="4.2" rx="1.3"/><path d="M5.2 12.2v7.3a1.5 1.5 0 0 0 1.5 1.5h10.6a1.5 1.5 0 0 0 1.5-1.5v-7.3M12 8v13"/><path d="M12 8C10.4 8 7.8 7.5 7.8 5.5 7.8 4.1 8.8 3.3 10 3.3 11.4 3.3 12 5.6 12 8Zm0 0c1.6 0 4.2-.5 4.2-2.5 0-1.4-1-2.2-2.2-2.2C12.6 3.3 12 5.6 12 8Z"/></svg>
               </div>
-              <h3>抽取中</h3>
+              <h3 data-i18n="drawingTitle">抽取中</h3>
               <div class="roulette" aria-hidden="true">
                 <span class="roll-name" id="rollGiver">林小满</span>
                 <span class="roll-gift">
@@ -912,7 +917,7 @@
 
             <!-- 抽取结果 -->
             <div class="stage-view view-result" id="viewResult" hidden>
-              <h3 class="result-title">揭晓结果</h3>
+              <h3 class="result-title" data-i18n="resultTitle">揭晓结果</h3>
               <div class="pairs" id="pairs" aria-label="礼物交换结果列表"></div>
             </div>
           </div>
@@ -937,6 +942,8 @@
     canvas: $('confetti'),
     rule1Btn: $('rule1Btn'),
     rule2Btn: $('rule2Btn'),
+    langZhBtn: $('langZhBtn'),
+    langEnBtn: $('langEnBtn'),
     input: $('namesInput'),
     countChip: $('countChip'),
     countText: $('countText'),
@@ -969,10 +976,129 @@
     revealed: 0,             // 已经逐条揭晓的条数
     drawnSignature: '',      // 当前结果对应的名单签名
     lastPerm: null,          // 上一次的匹配，用于重新抽取时避开完全相同的结果
-    lastSignature: ''
+    lastSignature: '',
+    hintOverride: null       // 被强制的提示（如「名单已变化」），切换语言时按 key 重新翻译
   };
 
   let rouletteTimer = null;
+
+  /* ---------- 语言：中文 / English ---------- */
+  const LANG_STORE_KEY = 'cge-lang';
+  let lang = (function () {
+    try { return window.localStorage.getItem(LANG_STORE_KEY) === 'en' ? 'en' : 'zh'; }
+    catch (e) { return 'zh'; }
+  })();
+
+  const I18N = {
+    zh: {
+      docTitle: '圣诞礼物交换局 · Secret Santa',
+      docDesc: '写下参与名单，随机抽取圣诞礼物交换对象。不会抽到自己，每人送出一份礼物，也都会收到一份惊喜。',
+      brandStrong: '圣诞礼物交换局',
+      brandSmall: 'SECRET SANTA',
+      brandAria: '圣诞礼物交换局',
+      heroLine1: '圣诞快乐',
+      heroLine2: 'Merry Christmas',
+      globeTag: '礼物派送中',
+      globeAria: '装着圣诞树与礼物的水晶球',
+      step1: '写下名单',
+      step2: '揭晓时刻',
+      rulesAria: '抽取规则',
+      panelTitle: '谁要参加交换？',
+      panelDesc: '每行写一个名字，也可以用逗号或空格分隔。',
+      inputLabel: '参与人员名单',
+      clear: '清空',
+      kbdHint: '快速抽取',
+      emptyTitle: '惊喜还在盒子里',
+      drawingTitle: '抽取中',
+      resultTitle: '揭晓结果',
+      workspaceAria: '圣诞礼物交换抽取',
+      stageAria: '抽取结果',
+      pairsRule1Aria: '礼物交换结果列表',
+      pairsRule2Aria: '抽取人名结果列表',
+      pairWord: '送给',
+      count: function (n) { return '已输入 ' + n + ' 位参与者'; },
+      btnCount: function (n) { return n + ' 人'; },
+      hintEmpty: '每行一个名字，至少 2 人即可开始交换。',
+      hintNeedTwo: '至少需要 2 位不同的参与者，才能开始交换。',
+      hintOverflow: '最多支持 ' + MAX_PEOPLE + ' 位参与者，已保留前 ' + MAX_PEOPLE + ' 位。',
+      hintDuplicates: function (n, preview) { return '已自动忽略 ' + n + ' 个重复名字（' + preview + '）。'; },
+      hintDrawing: '抽取中…',
+      hintRule1Progress: function (done, total) { return '已揭晓 ' + done + ' / ' + total + '，点击「继续揭晓」查看下一条。'; },
+      hintRule2Progress: function (done, total) { return '已抽出 ' + done + ' / ' + total + '，点击「继续抽取」查看下一位。'; },
+      hintDone: '抽取完成！',
+      hintChanged: '名单已变化，请重新抽取。',
+      hintReady: '名单已就位，可以开始抽取了。',
+      labelStart: '开始抽取',
+      labelDrawing: '抽取中…',
+      labelRevealNext: '继续揭晓',
+      labelDrawNext: '继续抽取',
+      labelAgain: '重新抽取',
+      annStart: '开始抽取，抽取中。',
+      annAllRule1: function (n) { return '全部揭晓完成，共 ' + n + ' 份礼物完成随机匹配。'; },
+      annAllRule2: function (n) { return '全部抽取完成，共 ' + n + ' 位参与者。'; },
+      annItemRule1: function (i, giver, receiver) { return '第 ' + i + ' 条，' + giver + ' 送给 ' + receiver + '。'; },
+      annItemRule2: function (i, name) { return '第 ' + i + ' 位，' + name + '。'; },
+      annListChanged: '名单已变化，原结果已清空。',
+      annModeRule1: '已切换到 Rule 1：逐条揭晓配对结果。',
+      annModeRule2: '已切换到 Rule 2：每次点击抽出一个名字。',
+      annLang: '已切换为中文。'
+    },
+    en: {
+      docTitle: 'Secret Santa · Christmas Gift Exchange',
+      docDesc: 'Type in everyone\'s names and draw Secret Santa pairs at random. No one draws themselves — everyone gives one gift and gets one surprise back.',
+      brandStrong: 'Secret Santa',
+      brandSmall: 'GIFT EXCHANGE',
+      brandAria: 'Christmas gift exchange',
+      heroLine1: 'Merry',
+      heroLine2: 'Christmas',
+      globeTag: 'Delivering gifts',
+      globeAria: 'Snow globe with a Christmas tree and gifts',
+      step1: 'Write the list',
+      step2: 'The big reveal',
+      rulesAria: 'Drawing rules',
+      panelTitle: 'Who\'s joining?',
+      panelDesc: 'One name per line — commas or spaces work too.',
+      inputLabel: 'Participant list',
+      clear: 'Clear',
+      kbdHint: 'to draw',
+      emptyTitle: 'The surprise is inside',
+      drawingTitle: 'Drawing…',
+      resultTitle: 'The Results',
+      workspaceAria: 'Christmas gift exchange draw',
+      stageAria: 'Draw results',
+      pairsRule1Aria: 'Gift exchange results',
+      pairsRule2Aria: 'Drawn names',
+      pairWord: 'gives to',
+      count: function (n) { return n + (n === 1 ? ' participant entered' : ' participants entered'); },
+      btnCount: function (n) { return n + (n === 1 ? ' person' : ' people'); },
+      hintEmpty: 'One name per line. At least 2 people to start the exchange.',
+      hintNeedTwo: 'You need at least 2 different participants to start.',
+      hintOverflow: 'Up to ' + MAX_PEOPLE + ' participants — the first ' + MAX_PEOPLE + ' were kept.',
+      hintDuplicates: function (n, preview) { return 'Ignored ' + n + (n === 1 ? ' duplicate name ' : ' duplicate names ') + '(' + preview + ').'; },
+      hintDrawing: 'Drawing…',
+      hintRule1Progress: function (done, total) { return 'Revealed ' + done + ' / ' + total + ' — click “Reveal next” for the next one.'; },
+      hintRule2Progress: function (done, total) { return 'Drawn ' + done + ' / ' + total + ' — click “Draw next” for the next name.'; },
+      hintDone: 'All done!',
+      hintChanged: 'The list changed — please draw again.',
+      hintReady: 'Your list is ready. Start the draw!',
+      labelStart: 'Start the draw',
+      labelDrawing: 'Drawing…',
+      labelRevealNext: 'Reveal next',
+      labelDrawNext: 'Draw next',
+      labelAgain: 'Draw again',
+      annStart: 'Drawing has started.',
+      annAllRule1: function (n) { return 'All revealed. ' + n + (n === 1 ? ' gift has' : ' gifts have') + ' been matched at random.'; },
+      annAllRule2: function (n) { return 'All drawn. ' + n + (n === 1 ? ' participant' : ' participants') + ' in total.'; },
+      annItemRule1: function (i, giver, receiver) { return 'Number ' + i + ': ' + giver + ' gives to ' + receiver + '.'; },
+      annItemRule2: function (i, name) { return 'Number ' + i + ': ' + name + '.'; },
+      annListChanged: 'The list changed. The old results were cleared.',
+      annModeRule1: 'Switched to Rule 1: reveal the pairs one by one.',
+      annModeRule2: 'Switched to Rule 2: each click draws one name.',
+      annLang: 'Switched to English.'
+    }
+  };
+
+  function L(key) { return I18N[lang][key]; }
 
   /* ---------- 工具函数 ---------- */
   function sleep(ms) {
@@ -1095,8 +1221,9 @@
   }
 
   function previewList(list) {
-    const shown = list.slice(0, 3).join('、');
-    return list.length > 3 ? shown + ' 等' : shown;
+    const shown = list.slice(0, 3).join(lang === 'en' ? ', ' : '、');
+    if (list.length <= 3) return shown;
+    return shown + (lang === 'en' ? '…' : ' 等');
   }
 
   function updateHint() {
@@ -1105,38 +1232,38 @@
     const n = state.names.length;
 
     if (rawEmpty) {
-      setHint('info', '每行一个名字，至少 2 人即可开始交换。');
+      setHint('info', L('hintEmpty'));
       return;
     }
     if (n < 2) {
-      setHint('error', '至少需要 2 位不同的参与者，才能开始交换。');
+      setHint('error', L('hintNeedTwo'));
       return;
     }
     if (p.overflow > 0) {
-      setHint('warn', '最多支持 ' + MAX_PEOPLE + ' 位参与者，已保留前 ' + MAX_PEOPLE + ' 位。');
+      setHint('warn', L('hintOverflow'));
       return;
     }
     if (p.duplicates.length > 0) {
-      setHint('warn', '已自动忽略 ' + p.duplicates.length + ' 个重复名字（' + previewList(p.duplicates) + '）。');
+      setHint('warn', L('hintDuplicates')(p.duplicates.length, previewList(p.duplicates)));
       return;
     }
     if (state.status === 'drawing') {
-      setHint('info', '抽取中…');
+      setHint('info', L('hintDrawing'));
       return;
     }
     if (state.status === 'revealing' && state.result) {
       if (state.mode === 'rule2') {
-        setHint('info', '已抽出 ' + state.revealed + ' / ' + state.result.length + '，点击「继续抽取」查看下一位。');
+        setHint('info', L('hintRule2Progress')(state.revealed, state.result.length));
       } else {
-        setHint('info', '已揭晓 ' + state.revealed + ' / ' + state.result.length + '，点击「继续揭晓」查看下一条。');
+        setHint('info', L('hintRule1Progress')(state.revealed, state.result.length));
       }
       return;
     }
     if (state.status === 'done') {
-      setHint('ok', '抽取完成！');
+      setHint('ok', L('hintDone'));
       return;
     }
-    setHint('ok', '名单已就位，可以开始抽取了。');
+    setHint('ok', L('hintReady'));
   }
 
   function refresh(override) {
@@ -1144,23 +1271,70 @@
     state.names = state.parsed.names;
     const n = state.names.length;
 
-    els.countText.textContent = '已输入 ' + n + ' 位参与者';
+    els.countText.textContent = L('count')(n);
     els.countChip.classList.toggle('ready', n >= 2);
-    els.btnCount.textContent = n + ' 人';
+    els.btnCount.textContent = L('btnCount')(n);
 
     if (state.status === 'drawing') {
       els.drawBtn.disabled = true;
-      els.drawLabel.textContent = '抽取中…';
+      els.drawLabel.textContent = L('labelDrawing');
     } else if (state.status === 'revealing') {
       els.drawBtn.disabled = n < 2;
-      els.drawLabel.textContent = state.mode === 'rule2' ? '继续抽取' : '继续揭晓';
+      els.drawLabel.textContent = state.mode === 'rule2' ? L('labelDrawNext') : L('labelRevealNext');
     } else {
       els.drawBtn.disabled = n < 2;
-      els.drawLabel.textContent = state.status === 'done' ? '重新抽取' : '开始抽取';
+      els.drawLabel.textContent = state.status === 'done' ? L('labelAgain') : L('labelStart');
     }
 
-    if (override) setHint(override.type, override.text);
-    else updateHint();
+    if (override) {
+      state.hintOverride = override;
+      setHint(override.type, override.key ? L(override.key) : override.text);
+    } else {
+      state.hintOverride = null;
+      updateHint();
+    }
+  }
+
+  /* 中英文切换：同步静态文案、无障碍标签、结果卡片连接词与动态状态文案 */
+  function applyLang() {
+    const d = I18N[lang];
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    document.title = d.docTitle;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) metaDesc.setAttribute('content', d.docDesc);
+
+    const textEls = document.querySelectorAll('[data-i18n]');
+    for (let i = 0; i < textEls.length; i++) {
+      const key = textEls[i].getAttribute('data-i18n');
+      if (typeof d[key] === 'string') textEls[i].textContent = d[key];
+    }
+    const ariaEls = document.querySelectorAll('[data-i18n-aria]');
+    for (let j = 0; j < ariaEls.length; j++) {
+      const key = ariaEls[j].getAttribute('data-i18n-aria');
+      if (typeof d[key] === 'string') ariaEls[j].setAttribute('aria-label', d[key]);
+    }
+
+    els.langZhBtn.classList.toggle('is-active', lang === 'zh');
+    els.langEnBtn.classList.toggle('is-active', lang === 'en');
+    els.langZhBtn.setAttribute('aria-pressed', lang === 'zh' ? 'true' : 'false');
+    els.langEnBtn.setAttribute('aria-pressed', lang === 'en' ? 'true' : 'false');
+
+    // 已经渲染在舞台上的结果卡片：只更新固定的连接词
+    const toEls = els.pairs.querySelectorAll('.pair-line .to');
+    for (let k = 0; k < toEls.length; k++) toEls[k].textContent = d.pairWord;
+
+    els.pairs.setAttribute('aria-label', state.mode === 'rule2' ? d.pairsRule2Aria : d.pairsRule1Aria);
+
+    refresh(state.hintOverride);
+  }
+
+  function setLang(next) {
+    if (next !== 'zh' && next !== 'en') return;
+    if (lang === next) return;
+    lang = next;
+    try { window.localStorage.setItem(LANG_STORE_KEY, lang); } catch (e) { /* 隐私模式下忽略 */ }
+    applyLang();
+    announce(L('annLang'));
   }
 
   function showView(which) {
@@ -1206,10 +1380,10 @@
 
     if ((state.status === 'done' || state.status === 'revealing') && sig !== state.drawnSignature) {
       const override = parsed.names.length >= 2
-        ? { type: 'info', text: '名单已变化，请重新抽取。' }
+        ? { type: 'info', key: 'hintChanged' }
         : null;
       resetToIdle(override);
-      announce('名单已变化，原结果已清空。');
+      announce(L('annListChanged'));
       return;
     }
     refresh();
@@ -1260,7 +1434,7 @@
 
     const word = document.createElement('span');
     word.className = 'to';
-    word.textContent = '送给';
+    word.textContent = L('pairWord');
 
     const receiverName = document.createElement('strong');
     receiverName.className = 'name receiver';
@@ -1324,16 +1498,14 @@
     const total = state.result.length;
     if (state.revealed >= total) {
       state.status = 'done';
-      refresh({ type: 'ok', text: '抽取完成！' });
-      announce(isRule2
-        ? '全部抽取完成，共 ' + total + ' 位参与者。'
-        : '全部揭晓完成，共 ' + total + ' 份礼物完成随机匹配。');
+      refresh({ type: 'ok', key: 'hintDone' });
+      announce(isRule2 ? L('annAllRule2')(total) : L('annAllRule1')(total));
       launchConfetti();
     } else {
       refresh();
       announce(isRule2
-        ? '第 ' + state.revealed + ' 位，' + item + '。'
-        : '第 ' + state.revealed + ' 条，' + item.giver + ' 送给 ' + item.receiver + '。');
+        ? L('annItemRule2')(state.revealed, item)
+        : L('annItemRule1')(state.revealed, item.giver, item.receiver));
     }
   }
 
@@ -1376,11 +1548,11 @@
     els.rule2Btn.classList.toggle('is-active', isRule2);
     els.rule1Btn.setAttribute('aria-pressed', isRule2 ? 'false' : 'true');
     els.rule2Btn.setAttribute('aria-pressed', isRule2 ? 'true' : 'false');
-    els.pairs.setAttribute('aria-label', isRule2 ? '抽取人名结果列表' : '礼物交换结果列表');
+    els.pairs.setAttribute('aria-label', isRule2 ? L('pairsRule2Aria') : L('pairsRule1Aria'));
 
     // 切换规则只清空结果，保留已填写的名单
     resetToIdle();
-    announce(isRule2 ? '已切换到 Rule 2：每次点击抽出一个名字。' : '已切换到 Rule 1：逐条揭晓配对结果。');
+    announce(isRule2 ? L('annModeRule2') : L('annModeRule1'));
   }
 
   async function draw() {
@@ -1429,11 +1601,11 @@
     els.clearBtn.disabled = true;
     els.drawBtn.disabled = true;
     els.drawBtn.classList.add('is-working');
-    els.drawLabel.textContent = '抽取中…';
+    els.drawLabel.textContent = L('labelDrawing');
 
-    setHint('info', '抽取中…');
+    setHint('info', L('hintDrawing'));
     showView('drawing');
-    announce('开始抽取，抽取中。');
+    announce(L('annStart'));
 
     // 进度条
     els.progressBar.style.transition = 'none';
@@ -1656,9 +1828,11 @@
   els.drawBtn.addEventListener('click', draw);
   els.rule1Btn.addEventListener('click', function () { setMode('rule1'); });
   els.rule2Btn.addEventListener('click', function () { setMode('rule2'); });
+  els.langZhBtn.addEventListener('click', function () { setLang('zh'); });
+  els.langEnBtn.addEventListener('click', function () { setLang('en'); });
 
   createStageSnow();
-  refresh();
+  applyLang();
 })();
 </script>
 </body>
